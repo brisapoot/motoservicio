@@ -54,6 +54,11 @@ function Map() {
   } | null>(null);
 
   useEffect(() => {
+  setDisplayNameOrigen(origen ? origen.nombre || origen.direccion : "");
+  setDisplayNameDestino(destino ? destino.nombre || destino.direccion : "");
+}, [origen, destino]);
+
+  useEffect(() => {
     const Marcador = marcadorConstructor.current;
     if (!mapa || !Marcador) return;
 
@@ -94,7 +99,7 @@ function Map() {
           title: direccion,
         });
       }
-      setDisplayName(nombre ?? direccion);
+      setDisplayName(nombre || direccion);
       return position;
     };
 
@@ -368,7 +373,7 @@ function Map() {
         )}
       </div>
       {/* footer */}
-      {displayNameOrigen && displayNameDestino && (
+      {(displayNameOrigen || displayNameDestino) && (
         <div className="px-5 py-3 bg-surface-container-low/50 flex items-center justify-between text-xs text-secondary border-t border-border-subtle/60">
           {displayNameOrigen && (
             <div className="flex items-center gap-1.5">
@@ -379,7 +384,9 @@ function Map() {
             </div>
           )}
 
-          <span className="text-slate-300">•</span>
+          {displayNameOrigen && displayNameDestino && (
+            <span className="text-slate-300">•</span>
+          )}
 
           {displayNameDestino && (
             <div className="flex items-center gap-1.5">

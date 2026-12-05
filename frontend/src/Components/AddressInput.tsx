@@ -133,8 +133,15 @@ export const AddressInput = ({
         type="text"
         value={direccion}
         onChange={(r) => {
+          const nuevoValor = r.target.value;
           direccionSeleccionada.current = "";
-          setDireccion(r.target.value);
+          setDireccion(nuevoValor);
+          guardarUbicacion({
+            nombre: nuevoValor,
+            direccion: nuevoValor,
+            ubicacion: null,
+            esOrigen: isOrigin ?? false,
+          });
         }}
       />
       {sugerencias.length > 0 && (
