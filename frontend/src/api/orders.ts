@@ -4,7 +4,7 @@ export type OrderReferences = {
   cliente_id: number;
   categoria_id: number;
   repartidor_id: number;
-  estado_id: number;
+  estado_id?: number;
 };
 // estructura Payload Frontend manda al Backend
 export type NewOrder = OrderReferences & {
@@ -42,3 +42,12 @@ export type Order = OrderReferences & {
 };
 
 export const getOrders = () => request<Order[]>("/api/pedidos");
+
+export const createOrder = (order: NewOrder) =>
+  request<Order>("/api/pedidos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(order),
+  });

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { getCustomers } from "../../api/customers";
 import { useApi } from "../../Hooks/useApi";
 import { getCategories } from "../../api/categories";
+import { createOrder } from "../../api/orders";
 import { AddressInput } from "../../Components/AddressInput";
 import { useUbicaciones } from "../../Hooks/useUbicaciones";
 
@@ -10,22 +11,55 @@ function Form() {
   const categorias = useApi(getCategories, []);
   const [referencia, setReferencia] = useState("");
   const [precio, setPrecio] = useState("");
-
   const [clienteId, setClienteId] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
+
+  const [guardando, setGuardando] = useState(false);
+  const [mensajeError, setMensajeError] = useState<string | null>(null);
+  const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+
   const { origen, destino, solicitarRuta } = useUbicaciones();
   const puedeTrazarRuta = Boolean(origen && destino);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setMensajeError(null);
+    setMensajeExito(null);
 
-    console.log("El clientes se llama: ", clienteId);
-    console.log("El tipo de su paquete es: ", categoriaId);
-    console.log("La referencia de su casa es:", referencia);
-    console.log("Se le va a cobrar: ", precio);
+    if (!destino?.direccion) {
+      setMensajeError("Por favor selecciona una dirección de destino válida.");
+      return;
+    }
+
+    try {
+      setGuardando(true);
+
+      await createOrder({
+        cliente_id: Number(clienteId),
+        categoria_id: Number(categoriaId),
+        repartidor_id: 1, // Repartidor por defecto
+        descripcion: referencia,
+        direccion_origen: origen?.direccion,
+        origen_lat: origen?.ubicacion?.latitude?.toString(),
+        origen_lng: origen?.ubicacion?.longitude?.toString(),
+        direccion_destino: destino.direccion,
+        destino_lat: destino.ubicacion?.latitude?.toString(),
+        destino_lng: destino.ubicacion?.longitude?.toString(),
+        precio: precio,
+      });
+
+      setMensajeExito("¡Pedido guardado correctamente en la base de datos!");
+      setClienteId("");
+      setCategoriaId("");
+      setReferencia("");
+      setPrecio("");
+    } catch (error) {
+      console.error(error);
+      setMensajeError("Error al guardar el pedido. Revisa los datos e intenta de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
   };
-
-
 
   return (
     <section className="bg-surface-container-lowest rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-4">
@@ -47,6 +81,18 @@ function Form() {
       {categorias.error && (
         <div className="text-sm text-red-600 px-1">
           No se pudieron cargar las categorias
+        </div>
+      )}
+
+      {mensajeError && (
+        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700">
+          {mensajeError}
+        </div>
+      )}
+
+      {mensajeExito && (
+        <div className="p-3 rounded-xl bg-green-50 border border-green-200 text-xs font-medium text-green-700">
+          {mensajeExito}
         </div>
       )}
 
@@ -88,6 +134,7 @@ function Form() {
             </button>
           </div>
         </div>
+
         {/* Tipo de Producto */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-secondary">
@@ -110,6 +157,7 @@ function Form() {
             ))}
           </select>
         </div>
+
         {/*Dirección Origen*/}
         <AddressInput
           label="Dirección de origen"
@@ -117,6 +165,7 @@ function Form() {
           placeholder="Ej. Calle Reforma #123"
           isOrigin={true}
         />
+
         {/*Dirección Destino*/}
         <AddressInput
           label="Dirección de destino"
@@ -124,6 +173,7 @@ function Form() {
           placeholder="Ej. Av. Calle Maxuxac #123"
           isOrigin={false}
         />
+
         {/*Referencia*/}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-secondary">
@@ -139,6 +189,7 @@ function Form() {
             onChange={(r) => setReferencia(r.target.value)}
           />
         </div>
+
         {/* Costo del Servicio */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-secondary">
@@ -161,13 +212,15 @@ function Form() {
             />
           </div>
         </div>
-        {/* Botón Directo y Sobrio */}
+
+        {/* Botón Guardar Pedido */}
         <button
-          className="mt-1.5 w-full h-12 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all shadow-sm"
+          className="mt-1.5 w-full h-12 bg-primary hover:bg-primary-dark disabled:bg-gray-400 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all shadow-sm"
           type="submit"
+          disabled={guardando}
         >
           <span className="material-symbols-outlined text-[18px]">save</span>
-          <span>Guardar Pedido</span>
+          <span>{guardando ? "Guardando..." : "Guardar Pedido"}</span>
         </button>
 
         <button
